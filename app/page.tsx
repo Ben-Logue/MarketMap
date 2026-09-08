@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type Company = {
   ticker: string;
@@ -14,42 +14,53 @@ const startingCompanies: Company[] = [
   {
     ticker: "AAPL",
     name: "Apple",
-    price: "$230.12",
-    change: "+1.24%",
-    signal: "Positive",
+    price: "Not loaded",
+    change: "Refresh for price",
+    signal: "Pending",
   },
   {
     ticker: "NVDA",
     name: "Nvidia",
-    price: "$118.85",
-    change: "+2.10%",
-    signal: "Positive",
+    price: "Not loaded",
+    change: "Refresh for price",
+    signal: "Pending",
   },
   {
     ticker: "TSLA",
     name: "Tesla",
-    price: "$272.41",
-    change: "-0.86%",
-    signal: "Neutral",
+    price: "Not loaded",
+    change: "Refresh for price",
+    signal: "Pending",
   },
 ];
 
 export default function Home() {
-  const [companies, setCompanies] = useState(startingCompanies);
+  const [companies, setCompanies] = useState<Company[]>(startingCompanies);
   const [showForm, setShowForm] = useState(false);
   const [ticker, setTicker] = useState("");
   const [name, setName] = useState("");
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
-    const savedWatchList = localStorage.getItem("trading-ben-watchlist");
-    if(savedWatchList){
-      try{
-        setCompanies(JSON.parse(savedWatchList));
+    const savedWatchlist = localStorage.getItem("trading-ben-watchlist");
+
+    if (savedWatchlist) {
+      try {
+        setCompanies(JSON.parse(savedWatchlist) as Company[]);
       } catch {
         localStorage.removeItem("trading-ben-watchlist");
       }
     }
   }, []);
+
+  function saveCompanies(updatedCompanies: Company[]) {
+    setCompanies(updatedCompanies);
+
+    localStorage.setItem(
+      "trading-ben-watchlist",
+      JSON.stringify(updatedCompanies),
+    );
+  }
 
   function addCompany(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -74,21 +85,59 @@ export default function Home() {
         ticker: cleanTicker,
         name: cleanName,
         price: "Not loaded",
-        change: "No data",
+        change: "Refresh for price",
         signal: "Pending",
       },
     ];
 
-    setCompanies(updatedCompanies);
-
-    localStorage.setItem(
-      "trading-ben-watchlist",
-      JSON.stringify(updatedCompanies),
-    );
-
+    saveCompanies(updatedCompanies);
     setTicker("");
     setName("");
     setShowForm(false);
+  }
+
+  async function refreshPrices() {
+    setIsRefreshing(true);
+
+    try {
+      const updatedCompanies = await Promise.all(
+        companies.map(async (company) => {
+          try {
+            const response = await fetch(
+              `/api/quote?ticker=${encodeURIComponent(company.ticker)}`,
+            );
+
+            if (!response.ok) return company;
+
+            const quote: { c?: number; dp?: number } = await response.json();
+
+            if (typeof quote.c !== "number" || quote.c <= 0) {
+              return {
+                ...company,
+                price: "Unavailable",
+                change: "No market data",
+              };
+            }
+
+            const percentageChange = quote.dp ?? 0;
+
+            return {
+              ...company,
+              price: `$${quote.c.toFixed(2)}`,
+              change: `${
+                percentageChange >= 0 ? "+" : ""
+              }${percentageChange.toFixed(2)}%`,
+            };
+          } catch {
+            return company;
+          }
+        }),
+      );
+
+      saveCompanies(updatedCompanies);
+    } finally {
+      setIsRefreshing(false);
+    }
   }
 
   function removeCompany(tickerToRemove: string) {
@@ -96,12 +145,7 @@ export default function Home() {
       (company) => company.ticker !== tickerToRemove,
     );
 
-    setCompanies(updatedCompanies);
-
-    localStorage.setItem(
-      "trading-ben-watchlist",
-      JSON.stringify(updatedCompanies),
-    );
+    saveCompanies(updatedCompanies);
   }
 
   return (
@@ -118,15 +162,27 @@ export default function Home() {
         </p>
 
         <section className="mt-10">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-2xl font-semibold">Your watchlist</h2>
 
-            <button
-              onClick={() => setShowForm(!showForm)}
-              className="rounded-lg bg-emerald-500 px-4 py-2 font-semibold text-slate-950"
-            >
-              {showForm ? "Cancel" : "Add company"}
-            </button>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={refreshPrices}
+                disabled={isRefreshing || companies.length === 0}
+                className="rounded-lg border border-slate-700 px-4 py-2 font-semibold hover:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isRefreshing ? "Refreshing..." : "Refresh prices"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowForm(!showForm)}
+                className="rounded-lg bg-emerald-500 px-4 py-2 font-semibold text-slate-950"
+              >
+                {showForm ? "Cancel" : "Add company"}
+              </button>
+            </div>
           </div>
 
           {showForm && (
@@ -154,8 +210,8 @@ export default function Home() {
             </form>
           )}
 
-          <p className="mt-4 text-sm text-amber-400">
-            Demonstration data — not live market prices.
+          <p className="mt-4 text-sm text-slate-400">
+            Prices are retrieved from Finnhub. Signals are placeholders for now.
           </p>
 
           <div className="mt-6 grid gap-4 md:grid-cols-3">
@@ -172,13 +228,13 @@ export default function Home() {
 
                   <div className="flex flex-col items-end gap-3">
                     <span className="rounded-full bg-emerald-500/10 px-3 py-1 text-sm text-emerald-400">
-                    {company.signal}
+                      {company.signal}
                     </span>
 
                     <button
-                    type = "button"
-                    onClick = {() => removeCompany(company.ticker)}
-                    className = "text-sm text-slate-500 hover:text-red-400"
+                      type="button"
+                      onClick={() => removeCompany(company.ticker)}
+                      className="text-sm text-slate-500 hover:text-red-400"
                     >
                       Remove
                     </button>
@@ -186,7 +242,16 @@ export default function Home() {
                 </div>
 
                 <p className="mt-8 text-2xl font-semibold">{company.price}</p>
-                <p className="mt-1 text-sm text-slate-400">
+
+                <p
+                  className={`mt-1 text-sm ${
+                    company.change.startsWith("+")
+                      ? "text-emerald-400"
+                      : company.change.startsWith("-")
+                        ? "text-red-400"
+                        : "text-slate-400"
+                  }`}
+                >
                   {company.change}
                 </p>
               </article>
