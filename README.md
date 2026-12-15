@@ -2,6 +2,17 @@
 
 A responsive market research dashboard built with Next.js, React, and TypeScript. The layout follows the supplied MarketMap reference with a dark sidebar, market index cards, a company chart, metrics, watchlist, sector heatmap, movers, and news. A light theme is also available.
 
+## Important: research and paper trading only
+
+**MarketMap is an experimental software project for market research, education, and simulated trading. It is not a financial adviser, brokerage, or investment management service and is not a substitute for advice from an appropriately authorised professional.**
+
+- **No personalised investment advice:** MarketMap does not assess your financial circumstances, investment objectives, experience, or ability to bear losses, or determine whether a stock or strategy is suitable for you.
+- **No real-money trading:** All orders, cash balances, holdings, and trades recorded in the paper portfolio are simulated. MarketMap does not place or execute orders with a broker, accept deposits, or hold or manage your money. Entering details from an actual broker trade only creates a local simulation record.
+- **Experimental estimates:** Buy/sell zones, stop references, and setup labels are outputs of fixed technical rules, not instructions to place trades or assurances that an investment is suitable. The model has not been backtested; its outputs do not establish fair value or predict the probability of profit. Simulated returns do not demonstrate achievable real-world performance.
+- **Data and investment risks:** Prices may be delayed, incomplete, stale, or unavailable, and some dashboard sections use explicitly labelled illustrative data. Verify information independently before making a real investment decision. Investing can result in loss of capital; targets and stop references do not guarantee returns or execution prices.
+
+These statements describe the project's intended use and limitations. A disclaimer or a paper-trading feature does not, by itself, establish compliance with investment-advice or investment-recommendation rules. Anyone deploying or promoting the application must assess the requirements applicable to their actual service and jurisdiction. See the [Central Bank of Ireland's guidance on investment advice and recommendations](https://www.centralbank.ie/consumer-hub/explainers/what-can-finfluencers-do-to-protect-the-interests-of-consumers).
+
 ## Run locally
 
 ```bash
@@ -113,6 +124,8 @@ These rules have not been backtested and do not estimate a probability of profit
 The index cards, heatmap, movers, and fundamentals are **illustrative preview data**, not current market data. News is loaded from Finnhub, with loading, empty, and error states instead of sample headlines. Automatically loaded prices use Alpaca when configured, otherwise Finnhub. News uses Finnhub. The Swing Trade Guide and loaded daily chart use Massive daily candles or imported daily CSV data, with the source and date displayed. Finnhub quotes may be delayed. Longer chart ranges are illustrative until daily history loads; 1D uses actual prices or an empty state. Live market indices and financial statements are future integrations. Global search and All Stocks use Finnhub’s US directory; the Screener and Top Movers still use the small, explicitly labelled preview dataset.
 
 Predictive investment scoring, automated backtesting, broker execution, authentication, and alerts are not implemented.
+
+Publishing this source code does not grant permission to redistribute third-party market data, news, or other provider content. Before hosting a public instance, check each provider's terms and your plan's display and redistribution permissions; access to a free API does not establish permission for public redistribution. See, for example, [Massive's redistribution policy](https://massive.com/knowledge-base/article/how-can-i-redistribute-massives-market-data).
 
 ## Checks
 
