@@ -2,6 +2,7 @@ import { createAsyncCache } from "./async-cache";
 import type { Quote } from "./market";
 import type { DailyCandle, TradeGuide } from "./trade-guide";
 import { appendQuote, type MarketStatus, type PriceObservation } from "./live-market";
+import type { EuroRate } from "./exchange-rate";
 
 export type GuideResponse = { ticker: string; source: string; guide: TradeGuide; candles: DailyCandle[] };
 export type IntradayResponse = { ticker: string; source: string; sessionDate: string; candles: DailyCandle[]; completedSession: boolean };
@@ -22,6 +23,8 @@ export const guideCache = createAsyncCache<GuideResponse>(5 * 60000);
 export const newsCache = createAsyncCache<NewsArticle[]>(5 * 60000);
 export const intradayCache = createAsyncCache<IntradayResponse>(5 * 60000);
 const marketStatusCache = createAsyncCache<MarketStatus>(60000);
+const euroRateCache = createAsyncCache<EuroRate>(60 * 60000);
+export function loadEuroRate() { return euroRateCache.get("EUR/USD", () => requestJson<EuroRate>("/api/exchange-rate")); }
 const liveIntradayCache = createAsyncCache<LiveIntradayResponse>(30000);
 export function loadLiveIntraday(ticker: string, force = false) {
   return liveIntradayCache.get(ticker, async () => {

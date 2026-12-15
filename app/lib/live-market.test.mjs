@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appendQuote, currentTimeline, normalizeMarketStatus } from "./live-market.ts";
+import { appendQuote, currentTimeline, normalizeMarketStatus, timelineObservationAt } from "./live-market.ts";
 
 const friday = Date.parse("2026-11-27T22:00:00Z") / 1000;
 const sunday = Date.parse("2026-11-29T14:00:00Z") / 1000;
@@ -94,4 +94,19 @@ test("missing earlier history never extends a later price backwards", () => {
   assert.equal(timeline.points[0].time, firstMondayBar + 300);
   assert.ok(timeline.points[0].time > timeline.start);
   assert.equal(timeline.points[0].held, false);
+});
+
+test("hover near reopening still shows the held earlier price until the new observation", () => {
+  const timeline = currentTimeline([{ time: friday - 300, close: 350 }], [{ time: sunday - 30, price: 355, source: "quote" }], sunday);
+  const hovered = timelineObservationAt(timeline, sunday - 60);
+  assert.equal(hovered.price, 350);
+  assert.equal(hovered.held, true);
+  assert.equal(hovered.originalTime, friday);
+  assert.equal(timelineObservationAt(timeline, sunday - 30).price, 355);
+});
+
+test("hover before the first known observation remains unknown", () => {
+  assert.equal(timelineObservationAt(currentTimeline([], [], sunday), sunday), null);
+  const timeline = currentTimeline([], [{ time: sunday - 30, price: 355, source: "quote" }], sunday);
+  assert.equal(timelineObservationAt(timeline, sunday - 60), null);
 });

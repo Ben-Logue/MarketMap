@@ -58,3 +58,11 @@ export function currentTimeline(candles: Candle[], quotes: PriceObservation[], n
   }
   return { start, end: now, points, segments, last };
 }
+
+/** Hovering a closed interval shows its held price, never a later reopening price. */
+export function timelineObservationAt(timeline: ReturnType<typeof currentTimeline>, time: number): TimelinePoint | null {
+  if (!timeline.points.length || time < timeline.points[0].time) return null;
+  const held = timeline.segments.find(segment => segment.held && time >= segment.from.time && time < segment.to.time);
+  if (held) return { ...held.from, time, held: true };
+  return timeline.points.reduce((nearest, point) => Math.abs(point.time - time) < Math.abs(nearest.time - time) ? point : nearest, timeline.points[0]);
+}
